@@ -918,6 +918,14 @@ type Publication struct {
 	// Version of the item, used by shared poll subscriptions to only deliver
 	// data newer than the client already has.
 	Version uint64 `protobuf:"varint,16,opt,name=version,proto3" json:"version,omitempty"`
+	// Tags of the entry this map publication replaces, see tags_changed. Used
+	// between server nodes, never sent to clients.
+	PrevTags map[string]string `protobuf:"bytes,17,rep,name=prev_tags,json=prevTags,proto3" json:"prev_tags,omitempty" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	// Set when this map publication replaces an entry with other tags, prev_tags
+	// (empty if the entry had none). A subscriber whose tags filter matches only
+	// the previous tags gets a removal of the key instead of the publication.
+	// Used between server nodes, never sent to clients.
+	TagsChanged bool `protobuf:"varint,18,opt,name=tags_changed,json=tagsChanged,proto3" json:"tags_changed,omitempty"`
 	// Server-only tags: kept in broker history and between server nodes, and
 	// read by server-side subscription filters together with tags. Never sent
 	// to clients.
@@ -1045,6 +1053,20 @@ func (x *Publication) GetVersion() uint64 {
 		return x.Version
 	}
 	return 0
+}
+
+func (x *Publication) GetPrevTags() map[string]string {
+	if x != nil {
+		return x.PrevTags
+	}
+	return nil
+}
+
+func (x *Publication) GetTagsChanged() bool {
+	if x != nil {
+		return x.TagsChanged
+	}
+	return false
 }
 
 func (x *Publication) GetServerTags() map[string]string {
@@ -3857,7 +3879,7 @@ const file_client_proto_rawDesc = "" +
 	"\x04user\x18\x01 \x01(\tR\x04user\x12\x16\n" +
 	"\x06client\x18\x02 \x01(\tR\x06client\x12\x1b\n" +
 	"\tconn_info\x18\x03 \x01(\fR\bconnInfo\x12\x1b\n" +
-	"\tchan_info\x18\x04 \x01(\fR\bchanInfo\"\x83\x05\n" +
+	"\tchan_info\x18\x04 \x01(\fR\bchanInfo\"\xbc\x06\n" +
 	"\vPublication\x12\x12\n" +
 	"\x04data\x18\x04 \x01(\fR\x04data\x12?\n" +
 	"\x04info\x18\x05 \x01(\v2+.centrifugal.centrifuge.protocol.ClientInfoR\x04info\x12\x16\n" +
@@ -3872,10 +3894,15 @@ const file_client_proto_rawDesc = "" +
 	"\x05score\x18\r \x01(\x12R\x05score\x12\x14\n" +
 	"\x05epoch\x18\x0e \x01(\tR\x05epoch\x12\x1b\n" +
 	"\tprev_data\x18\x0f \x01(\fR\bprevData\x12\x18\n" +
-	"\aversion\x18\x10 \x01(\x04R\aversion\x12^\n" +
+	"\aversion\x18\x10 \x01(\x04R\aversion\x12W\n" +
+	"\tprev_tags\x18\x11 \x03(\v2:.centrifugal.centrifuge.protocol.Publication.PrevTagsEntryR\bprevTags\x12!\n" +
+	"\ftags_changed\x18\x12 \x01(\bR\vtagsChanged\x12^\n" +
 	"\vserver_tags\x18\xe8\a \x03(\v2<.centrifugal.centrifuge.protocol.Publication.ServerTagsEntryR\n" +
 	"serverTags\x1a7\n" +
 	"\tTagsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a;\n" +
+	"\rPrevTagsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a=\n" +
 	"\x0fServerTagsEntry\x12\x10\n" +
@@ -4110,7 +4137,7 @@ func file_client_proto_rawDescGZIP() []byte {
 	return file_client_proto_rawDescData
 }
 
-var file_client_proto_msgTypes = make([]protoimpl.MessageInfo, 52)
+var file_client_proto_msgTypes = make([]protoimpl.MessageInfo, 53)
 var file_client_proto_goTypes = []any{
 	(*Error)(nil),                // 0: centrifugal.centrifuge.protocol.Error
 	(*EmulationRequest)(nil),     // 1: centrifugal.centrifuge.protocol.EmulationRequest
@@ -4157,13 +4184,14 @@ var file_client_proto_goTypes = []any{
 	(*FilterNode)(nil),           // 42: centrifugal.centrifuge.protocol.FilterNode
 	nil,                          // 43: centrifugal.centrifuge.protocol.Error.MetadataEntry
 	nil,                          // 44: centrifugal.centrifuge.protocol.Publication.TagsEntry
-	nil,                          // 45: centrifugal.centrifuge.protocol.Publication.ServerTagsEntry
-	nil,                          // 46: centrifugal.centrifuge.protocol.Connect.SubsEntry
-	nil,                          // 47: centrifugal.centrifuge.protocol.ConnectRequest.SubsEntry
-	nil,                          // 48: centrifugal.centrifuge.protocol.ConnectRequest.HeadersEntry
-	nil,                          // 49: centrifugal.centrifuge.protocol.ConnectResult.SubsEntry
-	nil,                          // 50: centrifugal.centrifuge.protocol.PresenceResult.PresenceEntry
-	nil,                          // 51: centrifugal.centrifuge.protocol.RPCRequest.HeadersEntry
+	nil,                          // 45: centrifugal.centrifuge.protocol.Publication.PrevTagsEntry
+	nil,                          // 46: centrifugal.centrifuge.protocol.Publication.ServerTagsEntry
+	nil,                          // 47: centrifugal.centrifuge.protocol.Connect.SubsEntry
+	nil,                          // 48: centrifugal.centrifuge.protocol.ConnectRequest.SubsEntry
+	nil,                          // 49: centrifugal.centrifuge.protocol.ConnectRequest.HeadersEntry
+	nil,                          // 50: centrifugal.centrifuge.protocol.ConnectResult.SubsEntry
+	nil,                          // 51: centrifugal.centrifuge.protocol.PresenceResult.PresenceEntry
+	nil,                          // 52: centrifugal.centrifuge.protocol.RPCRequest.HeadersEntry
 }
 var file_client_proto_depIdxs = []int32{
 	43, // 0: centrifugal.centrifuge.protocol.Error.metadata:type_name -> centrifugal.centrifuge.protocol.Error.MetadataEntry
@@ -4203,34 +4231,35 @@ var file_client_proto_depIdxs = []int32{
 	15, // 34: centrifugal.centrifuge.protocol.Push.refresh:type_name -> centrifugal.centrifuge.protocol.Refresh
 	6,  // 35: centrifugal.centrifuge.protocol.Publication.info:type_name -> centrifugal.centrifuge.protocol.ClientInfo
 	44, // 36: centrifugal.centrifuge.protocol.Publication.tags:type_name -> centrifugal.centrifuge.protocol.Publication.TagsEntry
-	45, // 37: centrifugal.centrifuge.protocol.Publication.server_tags:type_name -> centrifugal.centrifuge.protocol.Publication.ServerTagsEntry
-	6,  // 38: centrifugal.centrifuge.protocol.Join.info:type_name -> centrifugal.centrifuge.protocol.ClientInfo
-	6,  // 39: centrifugal.centrifuge.protocol.Leave.info:type_name -> centrifugal.centrifuge.protocol.ClientInfo
-	46, // 40: centrifugal.centrifuge.protocol.Connect.subs:type_name -> centrifugal.centrifuge.protocol.Connect.SubsEntry
-	47, // 41: centrifugal.centrifuge.protocol.ConnectRequest.subs:type_name -> centrifugal.centrifuge.protocol.ConnectRequest.SubsEntry
-	48, // 42: centrifugal.centrifuge.protocol.ConnectRequest.headers:type_name -> centrifugal.centrifuge.protocol.ConnectRequest.HeadersEntry
-	49, // 43: centrifugal.centrifuge.protocol.ConnectResult.subs:type_name -> centrifugal.centrifuge.protocol.ConnectResult.SubsEntry
-	5,  // 44: centrifugal.centrifuge.protocol.ConnectResult.dict:type_name -> centrifugal.centrifuge.protocol.Dictionary
-	42, // 45: centrifugal.centrifuge.protocol.SubscribeRequest.tf:type_name -> centrifugal.centrifuge.protocol.FilterNode
-	7,  // 46: centrifugal.centrifuge.protocol.SubscribeResult.publications:type_name -> centrifugal.centrifuge.protocol.Publication
-	7,  // 47: centrifugal.centrifuge.protocol.SubscribeResult.state:type_name -> centrifugal.centrifuge.protocol.Publication
-	22, // 48: centrifugal.centrifuge.protocol.TrackBatch.items:type_name -> centrifugal.centrifuge.protocol.KeyedItem
-	23, // 49: centrifugal.centrifuge.protocol.SubRefreshRequest.track:type_name -> centrifugal.centrifuge.protocol.TrackBatch
-	7,  // 50: centrifugal.centrifuge.protocol.SubRefreshResult.items:type_name -> centrifugal.centrifuge.protocol.Publication
-	50, // 51: centrifugal.centrifuge.protocol.PresenceResult.presence:type_name -> centrifugal.centrifuge.protocol.PresenceResult.PresenceEntry
-	34, // 52: centrifugal.centrifuge.protocol.HistoryRequest.since:type_name -> centrifugal.centrifuge.protocol.StreamPosition
-	7,  // 53: centrifugal.centrifuge.protocol.HistoryResult.publications:type_name -> centrifugal.centrifuge.protocol.Publication
-	51, // 54: centrifugal.centrifuge.protocol.RPCRequest.headers:type_name -> centrifugal.centrifuge.protocol.RPCRequest.HeadersEntry
-	42, // 55: centrifugal.centrifuge.protocol.FilterNode.nodes:type_name -> centrifugal.centrifuge.protocol.FilterNode
-	21, // 56: centrifugal.centrifuge.protocol.Connect.SubsEntry.value:type_name -> centrifugal.centrifuge.protocol.SubscribeResult
-	20, // 57: centrifugal.centrifuge.protocol.ConnectRequest.SubsEntry.value:type_name -> centrifugal.centrifuge.protocol.SubscribeRequest
-	21, // 58: centrifugal.centrifuge.protocol.ConnectResult.SubsEntry.value:type_name -> centrifugal.centrifuge.protocol.SubscribeResult
-	6,  // 59: centrifugal.centrifuge.protocol.PresenceResult.PresenceEntry.value:type_name -> centrifugal.centrifuge.protocol.ClientInfo
-	60, // [60:60] is the sub-list for method output_type
-	60, // [60:60] is the sub-list for method input_type
-	60, // [60:60] is the sub-list for extension type_name
-	60, // [60:60] is the sub-list for extension extendee
-	0,  // [0:60] is the sub-list for field type_name
+	45, // 37: centrifugal.centrifuge.protocol.Publication.prev_tags:type_name -> centrifugal.centrifuge.protocol.Publication.PrevTagsEntry
+	46, // 38: centrifugal.centrifuge.protocol.Publication.server_tags:type_name -> centrifugal.centrifuge.protocol.Publication.ServerTagsEntry
+	6,  // 39: centrifugal.centrifuge.protocol.Join.info:type_name -> centrifugal.centrifuge.protocol.ClientInfo
+	6,  // 40: centrifugal.centrifuge.protocol.Leave.info:type_name -> centrifugal.centrifuge.protocol.ClientInfo
+	47, // 41: centrifugal.centrifuge.protocol.Connect.subs:type_name -> centrifugal.centrifuge.protocol.Connect.SubsEntry
+	48, // 42: centrifugal.centrifuge.protocol.ConnectRequest.subs:type_name -> centrifugal.centrifuge.protocol.ConnectRequest.SubsEntry
+	49, // 43: centrifugal.centrifuge.protocol.ConnectRequest.headers:type_name -> centrifugal.centrifuge.protocol.ConnectRequest.HeadersEntry
+	50, // 44: centrifugal.centrifuge.protocol.ConnectResult.subs:type_name -> centrifugal.centrifuge.protocol.ConnectResult.SubsEntry
+	5,  // 45: centrifugal.centrifuge.protocol.ConnectResult.dict:type_name -> centrifugal.centrifuge.protocol.Dictionary
+	42, // 46: centrifugal.centrifuge.protocol.SubscribeRequest.tf:type_name -> centrifugal.centrifuge.protocol.FilterNode
+	7,  // 47: centrifugal.centrifuge.protocol.SubscribeResult.publications:type_name -> centrifugal.centrifuge.protocol.Publication
+	7,  // 48: centrifugal.centrifuge.protocol.SubscribeResult.state:type_name -> centrifugal.centrifuge.protocol.Publication
+	22, // 49: centrifugal.centrifuge.protocol.TrackBatch.items:type_name -> centrifugal.centrifuge.protocol.KeyedItem
+	23, // 50: centrifugal.centrifuge.protocol.SubRefreshRequest.track:type_name -> centrifugal.centrifuge.protocol.TrackBatch
+	7,  // 51: centrifugal.centrifuge.protocol.SubRefreshResult.items:type_name -> centrifugal.centrifuge.protocol.Publication
+	51, // 52: centrifugal.centrifuge.protocol.PresenceResult.presence:type_name -> centrifugal.centrifuge.protocol.PresenceResult.PresenceEntry
+	34, // 53: centrifugal.centrifuge.protocol.HistoryRequest.since:type_name -> centrifugal.centrifuge.protocol.StreamPosition
+	7,  // 54: centrifugal.centrifuge.protocol.HistoryResult.publications:type_name -> centrifugal.centrifuge.protocol.Publication
+	52, // 55: centrifugal.centrifuge.protocol.RPCRequest.headers:type_name -> centrifugal.centrifuge.protocol.RPCRequest.HeadersEntry
+	42, // 56: centrifugal.centrifuge.protocol.FilterNode.nodes:type_name -> centrifugal.centrifuge.protocol.FilterNode
+	21, // 57: centrifugal.centrifuge.protocol.Connect.SubsEntry.value:type_name -> centrifugal.centrifuge.protocol.SubscribeResult
+	20, // 58: centrifugal.centrifuge.protocol.ConnectRequest.SubsEntry.value:type_name -> centrifugal.centrifuge.protocol.SubscribeRequest
+	21, // 59: centrifugal.centrifuge.protocol.ConnectResult.SubsEntry.value:type_name -> centrifugal.centrifuge.protocol.SubscribeResult
+	6,  // 60: centrifugal.centrifuge.protocol.PresenceResult.PresenceEntry.value:type_name -> centrifugal.centrifuge.protocol.ClientInfo
+	61, // [61:61] is the sub-list for method output_type
+	61, // [61:61] is the sub-list for method input_type
+	61, // [61:61] is the sub-list for extension type_name
+	61, // [61:61] is the sub-list for extension extendee
+	0,  // [0:61] is the sub-list for field type_name
 }
 
 func init() { file_client_proto_init() }
@@ -4244,7 +4273,7 @@ func file_client_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_client_proto_rawDesc), len(file_client_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   52,
+			NumMessages:   53,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

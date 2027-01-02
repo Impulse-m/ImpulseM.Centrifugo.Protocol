@@ -1908,16 +1908,31 @@ func (m *Publication) AppendJSON(b []byte) []byte {
 		b = append(b, ",\"version\":"...)
 		b = cfjson.AppendUint(b, m.Version)
 	}
-	if len(m.ServerTags) != 0 {
-		b = append(b, ",\"server_tags\":"...)
+	if len(m.PrevTags) != 0 {
+		b = append(b, ",\"prev_tags\":"...)
 		s4 := len(b)
-		for k5, e6 := range m.ServerTags {
+		for k5, e6 := range m.PrevTags {
 			b = append(b, ',')
 			b = cfjson.AppendString(b, k5)
 			b = append(b, ':')
 			b = cfjson.AppendString(b, e6)
 		}
 		b[s4] = '{'
+		b = append(b, '}')
+	}
+	if m.TagsChanged {
+		b = append(b, ",\"tags_changed\":true"...)
+	}
+	if len(m.ServerTags) != 0 {
+		b = append(b, ",\"server_tags\":"...)
+		s7 := len(b)
+		for k8, e9 := range m.ServerTags {
+			b = append(b, ',')
+			b = cfjson.AppendString(b, k8)
+			b = append(b, ':')
+			b = cfjson.AppendString(b, e9)
+		}
+		b[s7] = '{'
 		b = append(b, '}')
 	}
 	if len(b) == s {
@@ -2008,8 +2023,18 @@ func (m *Publication) DecodeJSON(b []byte, i int, f cfjson.Flags) int {
 				i = cfjson.SkipSpace(b, i+10)
 			}
 		case 13:
-			if len(b)-i >= 14 && string(b[i:i+14]) == "\"server_tags\":" {
+			if len(b)-i >= 12 && string(b[i:i+12]) == "\"prev_tags\":" {
 				id = 13
+				i = cfjson.SkipSpace(b, i+12)
+			}
+		case 14:
+			if len(b)-i >= 15 && string(b[i:i+15]) == "\"tags_changed\":" {
+				id = 14
+				i = cfjson.SkipSpace(b, i+15)
+			}
+		case 15:
+			if len(b)-i >= 14 && string(b[i:i+14]) == "\"server_tags\":" {
+				id = 15
 				i = cfjson.SkipSpace(b, i+14)
 			}
 		}
@@ -2046,8 +2071,12 @@ func (m *Publication) DecodeJSON(b []byte, i int, f cfjson.Flags) int {
 				id = 11
 			case "version":
 				id = 12
-			case "server_tags":
+			case "prev_tags":
 				id = 13
+			case "tags_changed":
+				id = 14
+			case "server_tags":
+				id = 15
 			}
 		}
 		switch id {
@@ -2200,13 +2229,13 @@ func (m *Publication) DecodeJSON(b []byte, i int, f cfjson.Flags) int {
 			}
 			seen0 |= 0x2000
 			if cfjson.IsNull(b, i) {
-				m.ServerTags = nil
+				m.PrevTags = nil
 				i += 4
 			} else {
 				if i >= len(b) || b[i] != '{' {
 					return ^i
 				}
-				m.ServerTags = make(map[string]string)
+				m.PrevTags = make(map[string]string)
 				i = cfjson.SkipSpace(b, i+1)
 				if i < len(b) && b[i] == '}' {
 					i++
@@ -2223,9 +2252,9 @@ func (m *Publication) DecodeJSON(b []byte, i int, f cfjson.Flags) int {
 						if i < 0 {
 							return i
 						}
-						m.ServerTags[k4] = e5
+						m.PrevTags[k4] = e5
 						n6++
-						if len(m.ServerTags) != n6 {
+						if len(m.PrevTags) != n6 {
 							return ^i
 						}
 						i = cfjson.SkipSpace(b, i)
@@ -2245,6 +2274,64 @@ func (m *Publication) DecodeJSON(b []byte, i int, f cfjson.Flags) int {
 				}
 			}
 			next = 14
+		case 14:
+			if seen0&0x4000 != 0 {
+				return ^i
+			}
+			seen0 |= 0x4000
+			i = cfjson.Bool(b, i, &m.TagsChanged)
+			next = 15
+		case 15:
+			if seen0&0x8000 != 0 {
+				return ^i
+			}
+			seen0 |= 0x8000
+			if cfjson.IsNull(b, i) {
+				m.ServerTags = nil
+				i += 4
+			} else {
+				if i >= len(b) || b[i] != '{' {
+					return ^i
+				}
+				m.ServerTags = make(map[string]string)
+				i = cfjson.SkipSpace(b, i+1)
+				if i < len(b) && b[i] == '}' {
+					i++
+				} else {
+					n9 := 0
+					for {
+						var k7 string
+						i = cfjson.MapKey(b, i, f, &k7)
+						if i < 0 {
+							return i
+						}
+						var e8 string
+						i = cfjson.String(b, i, f, &e8)
+						if i < 0 {
+							return i
+						}
+						m.ServerTags[k7] = e8
+						n9++
+						if len(m.ServerTags) != n9 {
+							return ^i
+						}
+						i = cfjson.SkipSpace(b, i)
+						if i >= len(b) {
+							return ^i
+						}
+						if b[i] == ',' {
+							i = cfjson.SkipSpace(b, i+1)
+							continue
+						}
+						if b[i] != '}' {
+							return ^i
+						}
+						i++
+						break
+					}
+				}
+			}
+			next = 16
 		default:
 			i = cfjson.Skip(b, i, f)
 		}
